@@ -185,6 +185,16 @@ pip install gradio
 python demo/app.py        # http://localhost:7860
 ```
 
+**Lightweight browser demo (no Gradio, ~30 MB of dependencies):**
+
+```bash
+pip install numpy pillow ai-edge-litert
+python space/serve.py --host 0.0.0.0   # http://localhost:7860
+```
+
+`space/serve.py` is a stdlib HTTP server around the TFLite model; `space/app.py`
+is the same demo as a Hugging Face Space.
+
 ### 8. Run the app
 
 ```bash
