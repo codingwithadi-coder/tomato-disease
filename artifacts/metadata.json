@@ -1,0 +1,87 @@
+{
+  "model": "tomato_mobilenetv2",
+  "backbone": "MobileNetV2",
+  "input_size": 128,
+  "quantization": "float16",
+  "size_mb": 4.89,
+  "num_classes": 10,
+  "labels": [
+    "Tomato___Bacterial_spot",
+    "Tomato___Early_blight",
+    "Tomato___Late_blight",
+    "Tomato___Leaf_Mold",
+    "Tomato___Septoria_leaf_spot",
+    "Tomato___Spider_mites Two-spotted_spider_mite",
+    "Tomato___Target_Spot",
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "Tomato___Tomato_mosaic_virus",
+    "Tomato___healthy"
+  ],
+  "display_names": [
+    "Bacterial spot",
+    "Early blight",
+    "Late blight",
+    "Leaf mold",
+    "Septoria leaf spot",
+    "Two-spotted spider mite",
+    "Target spot",
+    "Yellow leaf curl virus",
+    "Tomato mosaic virus",
+    "Healthy"
+  ],
+  "class_info": {
+    "Tomato___Bacterial_spot": {
+      "display": "Bacterial spot",
+      "severity": "high",
+      "advice": "Remove infected leaves, avoid overhead irrigation, and apply a copper-based bactericide. Rotate crops for at least one season."
+    },
+    "Tomato___Early_blight": {
+      "display": "Early blight",
+      "severity": "medium",
+      "advice": "Prune lower leaves, mulch to stop soil splash, and spray chlorothalonil or mancozeb every 7-10 days."
+    },
+    "Tomato___Late_blight": {
+      "display": "Late blight",
+      "severity": "critical",
+      "advice": "Act immediately: remove and destroy infected plants. Apply metalaxyl or cymoxanil based fungicide and keep foliage dry."
+    },
+    "Tomato___Leaf_Mold": {
+      "display": "Leaf mold",
+      "severity": "medium",
+      "advice": "Increase ventilation, reduce humidity below 85%, and apply copper fungicide. Avoid wetting leaves."
+    },
+    "Tomato___Septoria_leaf_spot": {
+      "display": "Septoria leaf spot",
+      "severity": "medium",
+      "advice": "Remove infected foliage, mulch, and spray a protectant fungicide. Do not compost infected debris."
+    },
+    "Tomato___Spider_mites Two-spotted_spider_mite": {
+      "display": "Two-spotted spider mite",
+      "severity": "medium",
+      "advice": "Spray plants with water to dislodge mites, apply neem oil or insecticidal soap, and check leaf undersides weekly."
+    },
+    "Tomato___Target_Spot": {
+      "display": "Target spot",
+      "severity": "medium",
+      "advice": "Improve air circulation, remove affected leaves, and apply azoxystrobin or chlorothalonil as directed."
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "display": "Yellow leaf curl virus",
+      "severity": "critical",
+      "advice": "There is no cure. Remove infected plants and control whiteflies with yellow sticky traps and appropriate insecticide."
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "display": "Tomato mosaic virus",
+      "severity": "high",
+      "advice": "Destroy infected plants, disinfect tools and hands, and avoid tobacco use near plants. Plant resistant varieties next season."
+    },
+    "Tomato___healthy": {
+      "display": "Healthy",
+      "severity": "none",
+      "advice": "No disease detected. Keep watering at the base, maintain spacing, and inspect leaves weekly."
+    }
+  },
+  "normalization": "0-255 input; the model rescales internally (MobileNetV2)",
+  "test_accuracy": 0.9027076640660854,
+  "top3_accuracy": 0.9894446994033961
+}
