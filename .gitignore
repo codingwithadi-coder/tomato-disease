@@ -11,6 +11,7 @@ data/raw/
 
 # Build deliverables (rebuild with scripts/package.ps1)
 *.zip
+release/
 
 # Flutter / Dart
 app/.dart_tool/
