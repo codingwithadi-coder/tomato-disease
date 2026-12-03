@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -93,7 +94,7 @@ go.onclick=async()=>{
     if(j.error){out.innerHTML='<b>Error:</b> '+j.error;go.disabled=false;return}
     const top=j.predictions[0];
     let html='<div class="badge">'+top.severity+'</div><h2 style="margin:8px 0 4px">'+top.label+'</h2>'+
-      '<div class="muted">Confidence '+(top.confidence*100).toFixed(1)+'% · '+j.latency_ms.toFixed(0)+' ms · '+j.backend+'</div>'+
+      '<div class="muted">Confidence '+(top.confidence*100).toFixed(1)+'% · '+(j.latency_ms||0).toFixed(0)+' ms · '+(j.backend||'')+'</div>'+
       '<p>'+top.advice+'</p>';
     if(!j.is_confident)html+='<div class="warn">Low confidence — retake with one leaf, plain background and good light.</div>';
     html+='<hr style="border:0;border-top:1px solid #e2ece5;margin:14px 0">';
@@ -112,9 +113,11 @@ go.onclick=async()=>{
 def predict(raw: bytes) -> dict:
     img = Image.open(io.BytesIO(raw)).convert("RGB").resize((SIZE, SIZE), Image.BILINEAR)
     arr = np.asarray(img, dtype=np.float32)[None, ...]
+    start = time.perf_counter()
     INTERPRETER.set_tensor(INPUT["index"], arr)
     INTERPRETER.invoke()
     probs = INTERPRETER.get_tensor(OUTPUT["index"])[0]
+    latency_ms = (time.perf_counter() - start) * 1000
 
     order = np.argsort(probs)[::-1][:3]
     predictions = []
@@ -136,6 +139,7 @@ def predict(raw: bytes) -> dict:
         "confidence": best["confidence"],
         "is_confident": best["confidence"] >= THRESHOLD,
         "predictions": predictions,
+        "latency_ms": round(latency_ms, 2),
         "backend": "tflite (litert)",
         "model": {
             "name": META.get("model"),
