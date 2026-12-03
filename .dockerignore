@@ -1,0 +1,18 @@
+# Keep the build context small and reproducible.
+data/
+reports/
+.venv/
+.pytest_cache/
+**/__pycache__/
+*.py[cod]
+*.keras
+*.h5
+app/
+demo/
+docs/
+tests/
+samples/
+scripts/
+.github/
+*.md
+!requirements.txt
