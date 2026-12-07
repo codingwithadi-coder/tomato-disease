@@ -82,6 +82,6 @@
     }
   },
   "normalization": "0-255 input; the model rescales internally (MobileNetV2)",
-  "test_accuracy": 0.9027076640660854,
-  "top3_accuracy": 0.9894446994033961
+  "test_accuracy": 0.9215236346948141,
+  "top3_accuracy": 0.9935750344194585
 }
