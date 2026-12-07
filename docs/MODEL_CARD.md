@@ -46,16 +46,17 @@ Metrics are produced by `python -m ml.evaluate` into `reports/`:
 - confusion matrix
 - single-image CPU latency
 
-Reference build (128 px, 6 + 16 epochs, CPU) on the 2,179-image test split:
+Reference build (128 px, 6 + 16 epochs, CPU, `--include-val`) on the 2,179-image
+test split:
 
 | Metric | Value |
 | ------ | ----- |
-| Accuracy | **90.27%** |
-| Top-3 accuracy | **98.94%** |
-| Macro F1 | 0.88 |
-| CPU latency, batch 1 (Keras) | ~379 ms |
+| Accuracy | **92.15%** |
+| Top-3 accuracy | **99.36%** |
+| Macro F1 | 0.90 |
+| CPU latency, batch 1 (Keras) | ~248 ms |
 
-Per-class recall ranges from 0.65 (Early blight) to 0.98 (Healthy), with
+Per-class recall ranges from 0.69 (Early blight) to 0.98 (Healthy), with
 Early blight most often confused with Septoria leaf spot and Target spot.
 
 A full 224 px, 8 + 12 epoch GPU run typically reaches **96–98% accuracy** and

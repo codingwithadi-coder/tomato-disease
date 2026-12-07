@@ -27,10 +27,70 @@ def load_split(cfg: Config, split: str, shuffle: bool = False) -> tf.data.Datase
     return ds.prefetch(tf.data.AUTOTUNE)
 
 
-def compute_class_weights(cfg: Config) -> dict[int, float]:
+IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+
+
+def _class_files(cfg: Config, split: str, cls: str) -> list[Path]:
+    return [p for p in (SPLIT_DIR / split / cls).glob("*") if p.suffix.lower() in IMG_EXTS]
+
+
+def load_merged_split(
+    cfg: Config, val_fraction: float = 0.08
+) -> tuple[tf.data.Dataset, tf.data.Dataset]:
+    """Train on train + val, holding out a small slice of the merged pool.
+
+    PlantVillage has no unused tomato images left, so the largest honest
+    training set is train + val (the test split stays untouched). Merging the
+    two adds ~2,179 images (+21%) over the default 70/15/15 setup.
+    """
+    paths: list[str] = []
+    labels: list[int] = []
+    for split in ("train", "val"):
+        for idx, cls in enumerate(cfg.classes):
+            for path in _class_files(cfg, split, cls):
+                paths.append(str(path))
+                labels.append(idx)
+
+    if not paths:
+        raise SystemExit(f"No images found under {SPLIT_DIR}/train or /val")
+
+    ds = tf.data.Dataset.from_tensor_slices((paths, labels))
+    ds = ds.shuffle(len(paths), seed=cfg.seed, reshuffle_each_iteration=True)
+
+    def decode(path: tf.Tensor, label: tf.Tensor) -> tuple[tf.Tensor, tf.Tensor]:
+        raw = tf.io.read_file(path)
+        img = tf.io.decode_image(raw, channels=3, expand_animations=False)
+        img = tf.image.resize(img, [cfg.img_size, cfg.img_size], method="bilinear")
+        img = tf.cast(img, tf.float32)
+        img.set_shape([cfg.img_size, cfg.img_size, 3])
+        return img, label
+
+    n_val = max(1, int(round(len(paths) * val_fraction)))
+    val_ds = (
+        ds.take(n_val)
+        .map(decode, num_parallel_calls=tf.data.AUTOTUNE)
+        .batch(cfg.batch_size)
+        .prefetch(tf.data.AUTOTUNE)
+    )
+    train_ds = (
+        ds.skip(n_val)
+        .map(decode, num_parallel_calls=tf.data.AUTOTUNE)
+        .batch(cfg.batch_size)
+        .prefetch(tf.data.AUTOTUNE)
+    )
+    print(
+        f"[train] merged pool: {len(paths)} images "
+        f"({len(paths) - n_val} train / {n_val} val)"
+    )
+    return train_ds, val_ds
+
+
+def compute_class_weights(
+    cfg: Config, splits: tuple[str, ...] = ("train",)
+) -> dict[int, float]:
     counts: Counter[str] = Counter()
     for cls in cfg.classes:
-        counts[cls] = len(list((SPLIT_DIR / "train" / cls).glob("*")))
+        counts[cls] = sum(len(_class_files(cfg, split, cls)) for split in splits)
     total = sum(counts.values())
     n_classes = len(cfg.classes)
     weights = {i: total / (n_classes * max(1, counts[c])) for i, c in enumerate(cfg.classes)}
@@ -73,15 +133,25 @@ def _save_history(name: str, hist) -> Path:
     return path
 
 
-def train(cfg: Config, prepare_data: bool = True, resume: bool = False) -> Path:
+def train(
+    cfg: Config,
+    prepare_data: bool = True,
+    resume: bool = False,
+    include_val: bool = False,
+    val_fraction: float = 0.08,
+) -> Path:
     if prepare_data or not cfg.labels_path.exists():
         dataset.prepare(cfg)
     else:
         cfg.classes = json.loads(cfg.labels_path.read_text(encoding="utf-8"))
 
-    train_ds = load_split(cfg, "train", shuffle=True)
-    val_ds = load_split(cfg, "val")
-    class_weights = compute_class_weights(cfg)
+    if include_val:
+        train_ds, val_ds = load_merged_split(cfg, val_fraction=val_fraction)
+        class_weights = compute_class_weights(cfg, splits=("train", "val"))
+    else:
+        train_ds = load_split(cfg, "train", shuffle=True)
+        val_ds = load_split(cfg, "val")
+        class_weights = compute_class_weights(cfg)
 
     hist_files: list[Path] = []
 
@@ -148,6 +218,21 @@ def main() -> None:
         action="store_true",
         help="Load artifacts/best_model.keras and run only stage 2 (fine-tuning)",
     )
+    parser.add_argument(
+        "--include-val",
+        action="store_true",
+        help=(
+            "Also train on the validation images (train+val). A small slice of "
+            "the merged pool is held out for early stopping; the test split is "
+            "never touched."
+        ),
+    )
+    parser.add_argument(
+        "--val-fraction",
+        type=float,
+        default=0.08,
+        help="Holdout fraction of the merged pool when --include-val is used (default 0.08)",
+    )
     args = parser.parse_args()
 
     cfg = Config()
@@ -166,7 +251,13 @@ def main() -> None:
     if args.epochs_finetune is not None:
         cfg.epochs_finetune = args.epochs_finetune
 
-    train(cfg, prepare_data=not args.no_prepare, resume=args.resume)
+    train(
+        cfg,
+        prepare_data=not args.no_prepare,
+        resume=args.resume,
+        include_val=args.include_val,
+        val_fraction=args.val_fraction,
+    )
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ It also records the traps that cost time, so a retrain is painless.
 | OS | Windows 11 |
 | CPU | Intel Core i3-N305 (8 cores, no GPU) |
 | Python | 3.11.16 via `uv` |
-| TensorFlow | 2.16.1 (Keras 3.15.1) |
+| TensorFlow | 2.16.1 (Keras 3.3.3) |
 | Dataset | `plantvillage-tomato-leaf-dataset.zip` (PlantVillage tomato subset) |
 
 ```powershell
@@ -32,6 +32,17 @@ python -m ml.dataset --data-dir data/raw --force
 Result: **14,529 images**, 14,529 duplicates dropped, split
 10,171 / 2,179 / 2,179 (train/val/test).
 
+All unique tomato images in the archive are already in that split, so there is
+no untouched pool left. To train on more images, `--include-val` merges the
+validation folder into the training pool and holds out a small random slice of
+the merged pool for early stopping:
+
+```powershell
+# 12,350 images (train + val) -> 11,362 train / 988 holdout, test stays untouched
+.venv\Scripts\python.exe -m ml.train --img-size 128 --batch-size 64 `
+  --epochs-head 6 --epochs-finetune 16 --include-val --no-prepare
+```
+
 ## Train
 
 ```powershell
@@ -40,6 +51,7 @@ $env:TF_CPP_MIN_LOG_LEVEL="2"
 ```
 
 - 159 steps/epoch at batch 64, ≈0.8–1.0 s/step → ≈2.5–3 min/epoch.
+- With `--include-val`: 178 steps/epoch (11,362 images) → ≈4 min/epoch.
 - The reference 6 + 16 epoch run takes ≈90 min on the i3-N305.
 - Early stopping (patience 5 on `val_accuracy`) may end stage 2 sooner.
 - Checkpoints: `artifacts/best_model.keras`, final `artifacts/model.keras`.
@@ -101,6 +113,7 @@ cd api
 | `SparseCategoricalCrossentropy.__init__() got an unexpected keyword argument 'label_smoothing'` | Keras 3 removed it from the sparse variant | `ml/model.py` ships `SparseCategoricalCrossentropySmooth` |
 | `module 'keras._tf_keras.keras' has no attribute 'saving'` | `tf.keras` shim lacks `saving` in this combo | load with `compile=False`; no custom-object registration needed |
 | Export fails on random augmentation ops | augmentation layers inside the model | `ml/model.py::inference_model()` rebuilds the graph without them |
+| `ValueError: NoneType copy mode not allowed` at the end of epoch 1 | Keras 3.16 calls `np.array(..., copy=None)`, which NumPy 1.x rejects (TF 2.16 pins NumPy < 2) | pin `keras==3.3.3` in the training env |
 | Duplicate images leak across train/test | zip contains two copies | `discover_classes()` de-duplicates by file name |
 | TF won't install on Python 3.13/3.14 | no wheels | use `uv venv --python 3.11` |
 

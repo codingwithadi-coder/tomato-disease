@@ -68,7 +68,10 @@ are copied to `data/split/{train,val,test}/<class>/`.
 > dataset twice, e.g. `plantvillage/...` and `plantvillage/plantvillage/...`.
 > `discover_classes()` de-duplicates by file name so the same photo can never
 > land in both train and test. On that zip it drops 14,529 duplicates and keeps
-> 14,529 images (10,171 train / 2,179 val / 2,179 test).
+> 14,529 images (10,171 train / 2,179 val / 2,179 test). The reference model
+> additionally folds the val folder into training (`--include-val`) and holds
+> out a random 988-image slice of that merged pool; the test folder above is
+> never used for training.
 
 ## Known limitations
 

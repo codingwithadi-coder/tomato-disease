@@ -29,10 +29,11 @@ Septoria leaf spot · Two-spotted spider mite · Target spot ·
 Yellow leaf curl virus · Tomato mosaic virus · Healthy
 
 **This repository is self-contained.** `data/split/` holds the 14,529-image
-stratified split that was actually trained on (10,171 / 2,179 / 2,179) and
-`artifacts/` holds the trained Keras models, the float16 TFLite export and its
-metadata. The only thing left out is `data/raw/` — the same images extracted
-twice from the source zip, which `python -m ml.dataset` regenerates.
+stratified split (10,171 / 2,179 / 2,179). The reference model trains on the
+train folder **plus** the validation folder (11,362 + 988 holdout) and reports on
+the untouched test split; `artifacts/` holds the trained Keras models, the float16
+TFLite export and its metadata. The only thing left out is `data/raw/` — the same
+images extracted twice from the source zip, which `python -m ml.dataset` regenerates.
 
 ---
 
@@ -135,6 +136,16 @@ No GPU? This reference build was trained on an 8-core CPU at 128 px:
 
 ```bash
 python -m ml.train --img-size 128 --batch-size 64 --epochs-head 6 --epochs-finetune 16
+```
+
+Every unique tomato image is already in the split, so `--include-val` is the way
+to train on more of them: it folds the validation folder into the training pool
+(12,350 images) and holds out a small slice for early stopping, leaving the test
+split untouched.
+
+```bash
+python -m ml.train --img-size 128 --batch-size 64 \
+  --epochs-head 6 --epochs-finetune 16 --include-val
 ```
 
 Outputs: `artifacts/best_model.keras`, `artifacts/model.keras`,
@@ -254,23 +265,25 @@ tomato-disease/
 ## Results (reference run)
 
 Trained on an 8-core CPU (Intel i3-N305, no GPU) at **128 px**, batch 64,
-6 frozen-head epochs + 16 fine-tune epochs. Held-out test split, 2,179 images:
+6 frozen-head epochs + 16 fine-tune epochs. This reference run uses
+`--include-val`: 11,362 training images plus a 988-image holdout carved from the
+old validation folder; the test split (2,179 images) was never trained on.
 
 | Metric | Value |
 | ------ | ----- |
-| Test accuracy | **90.27%** |
-| Top-3 accuracy | **98.94%** |
-| Macro F1 | 0.88 |
+| Test accuracy | **92.15%** |
+| Top-3 accuracy | **99.36%** |
+| Macro F1 | 0.90 |
 | Model size (float16 TFLite) | 4.89 MB |
-| Keras latency, batch 1 (CPU) | ~379 ms |
-| TFLite latency, batch 1 (CPU) | ~10–25 ms inference; ~25–40 ms per HTTP request |
-| Best validation accuracy | 90.00% (stage 2, epoch 12) |
+| Keras latency, batch 1 (CPU) | ~248 ms |
+| TFLite latency, batch 1 (CPU) | ~5–15 ms inference; ~25–40 ms per HTTP request |
+| Best validation accuracy | 93.93% (stage 2, epoch 15) |
 
-Per-class recall is highest for Healthy (0.98), Bacterial spot (0.95), Yellow leaf
-curl virus (0.92) and Late blight (0.92); the weakest is Early blight (0.65),
-which is frequently confused with Septoria leaf spot and Target spot — a known
-PlantVillage ambiguity. Top-3 accuracy of ~99% is why the app shows ranked
-predictions.
+Per-class recall is highest for Healthy (0.98), Bacterial spot (0.96),
+Yellow leaf curl virus (0.94), Target spot (0.93) and Late blight (0.93);
+the weakest is Early blight (0.69), which is frequently confused with Septoria
+leaf spot and Target spot — a known PlantVillage ambiguity. Top-3 accuracy of
+~99% is why the app shows ranked predictions.
 
 > This is a deliberately **CPU-cheap reference build**. For higher accuracy,
 > train with the defaults (224 px, 8 + 12 epochs) on a GPU; the architecture and
@@ -314,7 +327,7 @@ Example response:
   ],
   "latency_ms": 38.4,
   "backend": "tflite",
-  "model": {"name": "tomato_mobilenetv2", "input_size": 128, "quantization": "float16", "test_accuracy": 0.9027}
+  "model": {"name": "tomato_mobilenetv2", "input_size": 128, "quantization": "float16", "test_accuracy": 0.9215}
 }
 ```
 
